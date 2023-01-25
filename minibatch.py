@@ -67,13 +67,13 @@ def train(network, loss, loss_prime, x_train, y_train, batch_size=1 ,epochs=1000
                         layer:Dense
                         layer.store_grad(wg, bg)
 
-                update(network  , learning_rate , batch_size)
+            update(network  , learning_rate , batch_size)
 
             
 
         error /= len(x_train)
         if verbose:
-            print(f"{e + 1}/{epochs}, error={error}")
+            print(f"{e + 1}/{epochs}, error={error:.4f}")
 
         hist.append(error)
 
