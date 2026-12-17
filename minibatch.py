@@ -2,40 +2,45 @@ import numpy as np
 
 
 class GradientStorage:
-    def resest_storage(self):
+    def reset_storage(self):
         self.Wgrads = 0
         self.Bgrads = 0
 
-    def store_grad(self, wgrad , bgrad):
+    def store_grad(self, wgrad, bgrad):
         self.Wgrads += wgrad
         self.Bgrads += bgrad
 
     def get_storage(self):
-        return self.Wgrads , self.Bgrads
+        return self.Wgrads, self.Bgrads
 
-    def update(self,  w_grad, b_grad , learning_rate):
+    def update(self, w_grad, b_grad, learning_rate):
         self.weights -= learning_rate * w_grad
         self.bias -= learning_rate * b_grad
 
 
+def predict(network, x):
+    for layer in network:
+        x = layer.forward(x)
+    return x
+
+
 def reset_storage(network):
     for layer in network:
-        try:
-            layer.resest_storage()
-        except:pass
+        if isinstance(layer, GradientStorage):
+            layer.reset_storage()
 
 
-def update(network , lr , batch_size):
+def update(network, lr, batch_size):
     for layer in network:
-        try:
-            w , b = layer.get_storage()
-            w /= batch_size
-            b /= batch_size
-            layer.update( w , b, lr)
-        except:pass
+        if isinstance(layer, GradientStorage):
+            w, b = layer.get_storage()
+            layer.update(w / batch_size, b / batch_size, lr)
 
 
-def train(network, loss, loss_prime, x_train, y_train, batch_size=1 ,epochs=1000, learning_rate=0.01, verbose=True):
+def train(network, loss, loss_prime, x_train, y_train, batch_size=1,
+          epochs=1000, learning_rate=0.01, verbose=True):
+    if batch_size < 1 or len(x_train) == 0 or len(x_train) != len(y_train):
+        raise ValueError("Provide paired examples and a positive batch size")
     indices = np.arange(len(x_train))
     np.random.shuffle(indices)
     x_train = x_train[indices]
@@ -44,12 +49,10 @@ def train(network, loss, loss_prime, x_train, y_train, batch_size=1 ,epochs=1000
     for e in range(epochs):
         error = 0
 
-        for bat in range(int(len(x_train) / batch_size)):
-            start = bat * batch_size
+        for start in range(0, len(x_train), batch_size):
             end = start + batch_size
             x_bat = x_train[start: end]
             y_bat = y_train[start: end]
-            # print(start , end , 'ba -> ')
 
             reset_storage(network)
             for x, y in zip(x_bat, y_bat):
@@ -64,18 +67,14 @@ def train(network, loss, loss_prime, x_train, y_train, batch_size=1 ,epochs=1000
                 for layer in reversed(network):
                     grad, wg, bg = layer.backward(grad, learning_rate)
                     if wg is not None:
-                        layer:Dense
                         layer.store_grad(wg, bg)
 
-            update(network  , learning_rate , batch_size)
-
-            
+            update(network, learning_rate, len(x_bat))
 
         error /= len(x_train)
         if verbose:
             print(f"{e + 1}/{epochs}, error={error:.4f}")
 
         hist.append(error)
-
 
     return hist
